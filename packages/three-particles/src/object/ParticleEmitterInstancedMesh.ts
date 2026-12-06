@@ -1,12 +1,4 @@
-import {
-    Color,
-    InstancedBufferAttribute,
-    InstancedMesh,
-    Object3D,
-    ShaderMaterial,
-} from 'three'
-import { ParticleEmitterState, SubEmitterSink } from '../state'
-import type { SubEmitterPool } from './SubEmitterSystem'
+import { InstancedBufferAttribute, InstancedMesh, ShaderMaterial } from 'three'
 import { ParticleEmitterObject } from './ParticleEmitterObject'
 import { ParticleEmitterModel } from '../model'
 import {
@@ -16,6 +8,8 @@ import {
     prepareParticleShaderMaterial,
     updateParticleShaderUniforms,
 } from './particleShader'
+import { EmitterDriver } from './EmitterDriver'
+import type { RenderBuffers } from '../sim/renderTarget'
 
 /**
  * ParticleEmitterInstancedMesh renders particles an instanced mesh
@@ -26,26 +20,18 @@ export class ParticleEmitterInstancedMesh
     implements ParticleEmitterObject
 {
     readonly isParticleEmitterObject = true as const
-    /** The emitter's own state; null when rendering a sub-emitter pool. */
-    private readonly state: ParticleEmitterState | null
-    /** Set when this object renders every instance of a sub-emitter template. */
-    private readonly pool: SubEmitterPool | null
-    private readonly single: readonly ParticleEmitterState[]
-
-    private readonly color = new Color()
-    private readonly capacity: number
-    private readonly obj = new Object3D()
     /** Set when the material is a particle ShaderMaterial. */
     private readonly shader: ParticleShaderSettings | null
-    private shaderTime = 0
+    /** @internal Applies the worker's frames to this object. */
+    readonly driver: EmitterDriver
 
     /**
-     * @param pool When given, renders all live instances of this sub-emitter
-     * template in one draw (capacity: count × subEmitterMaxInstances)
-     * instead of running the emitter itself.
+     * @param capacity Particles the object can draw at once (default
+     * `model.count`; a sub-emitter template draws all of its instances in one
+     * draw: count × subEmitterMaxInstances).
      */
-    constructor(model: ParticleEmitterModel, pool?: SubEmitterPool) {
-        const count = pool ? pool.capacity : model.count
+    constructor(model: ParticleEmitterModel, capacity: number = model.count) {
+        const count = capacity
         const shader = getParticleShaderSettings(firstMaterial(model.material))
         // Shader emitters add per-instance attributes to the geometry, so a
         // registry geometry shared across emitters must be cloned first;
@@ -55,11 +41,12 @@ export class ParticleEmitterInstancedMesh
             : (model.geometry ?? undefined)
         super(geometry, model.material ?? undefined, count)
         this.shader = shader
-
-        this.capacity = count
-        this.pool = pool ?? null
-        this.state = pool ? null : new ParticleEmitterState(model)
-        this.single = this.state ? [this.state] : []
+        // Allocated up front (setColorAt would create it on the first live
+        // particle) so the simulation can write colors directly.
+        this.instanceColor = new InstancedBufferAttribute(
+            new Float32Array(count * 3),
+            3,
+        )
 
         // Enable shadows by default so lit materials work in demos.
         this.castShadow = true
@@ -87,111 +74,42 @@ export class ParticleEmitterInstancedMesh
                 updateParticleShaderUniforms(
                     mat,
                     renderer,
-                    this.shaderTime,
-                    this.state?.alpha ?? this.pool!.alpha,
+                    this.driver.shaderTime,
+                    this.driver.alpha,
                 )
         }
-    }
 
-    /** Routes this emitter's sub-emitter triggers (root emitters only). */
-    setSubEmitterSink(sink: SubEmitterSink | null): void {
-        if (this.state && this.state.model.subEmitters.length > 0)
-            this.state.subEmitterSink = sink
+        const target = {
+            kind: 'instanced',
+            shader: shader !== null,
+            shaderSize: shader?.size ?? 1,
+        } as const
+        this.driver = new EmitterDriver(
+            model,
+            target,
+            {
+                ...(this.geometry.attributes as Record<string, any>),
+                instanceMatrix: this.instanceMatrix,
+                instanceColor: this.instanceColor,
+            },
+            (n) => (this.count = n),
+        )
     }
 
     update(dT: number): void {
-        // progress simulation
-        if (this.pool) this.pool.update(dT)
-        else this.state!.update(dT)
-        const model = this.pool ? this.pool.template : this.state!.model
-        if (!model.enabled) return
-        if (this.shader) this.shaderTime += dT
-
-        let index = 0
-        const states = this.pool ? this.pool.activeStates : this.single
-        outer: for (const state of states) {
-            const offset = state.offset
-            const mul = state.tintMultiplier
-            for (const p of state.particles) {
-                if (!p.active) continue
-                if (index >= this.capacity) break outer
-
-                // Position
-                this.obj.position.copy(p.position).add(offset)
-
-                // Rotation
-                this.obj.rotation.copy(p.rotationFinal)
-
-                // Scale
-                this.obj.scale.copy(p.scale)
-
-                this.obj.updateMatrix()
-                this.setMatrixAt(index, this.obj.matrix)
-
-                // Instance color (RGB). Alpha is not supported per-instance on standard materials.
-                if (mul) {
-                    this.color.setRGB(
-                        p.tint.r * mul.r,
-                        p.tint.g * mul.g,
-                        p.tint.b * mul.b,
-                    )
-                } else {
-                    this.color.setRGB(p.tint.r, p.tint.g, p.tint.b)
-                }
-                this.setColorAt(index, this.color)
-
-                if (this.shader) this.writeShaderAttributes(index, p, mul)
-
-                index++
-            }
-        }
-
-        // Update how many instances to draw
-        this.count = index
-        this.instanceMatrix.needsUpdate = true
-        if (this.instanceColor) this.instanceColor.needsUpdate = true
-        if (this.shader) {
-            const a = this.geometry.attributes
-            a.particleColor.needsUpdate = true
-            a.particleAge.needsUpdate = true
-            a.particleLife.needsUpdate = true
-            a.particleSeed.needsUpdate = true
-        }
+        this.driver.update(dT)
     }
 
-    private writeShaderAttributes(
-        i: number,
-        particle: ParticleEmitterState['particles'][number],
-        mul: ParticleEmitterState['tintMultiplier'],
-    ): void {
-        const a = this.geometry.attributes
-        const color = a.particleColor.array as Float32Array
-        const k = i * 4
-        const t = particle.tint
-        color[k] = mul ? t.r * mul.r : t.r
-        color[k + 1] = mul ? t.g * mul.g : t.g
-        color[k + 2] = mul ? t.b * mul.b : t.b
-        color[k + 3] = mul ? t.a * mul.a : t.a
-        const expectancy = particle.lifeExpectancy
-        ;(a.particleAge.array as Float32Array)[i] =
-            expectancy > 0 ? Math.min(particle.life / expectancy, 1) : 0
-        ;(a.particleLife.array as Float32Array)[i] = particle.life
-        ;(a.particleSeed.array as Float32Array)[i] = particle.seed
-    }
-
-    rewind(): void {
-        // Pool instances are spawned by their parents, not rewound.
-        this.state?.rewind()
-    }
-
-    stop(allowCompletion: boolean): void {
-        if (this.state) this.state.stop(allowCompletion)
-        else if (!allowCompletion) this.pool!.reset()
+    /** @internal Applies a frame from the simulation worker. */
+    applyFrame(
+        count: number,
+        alpha: number,
+        buffers: RenderBuffers,
+    ): RenderBuffers | null {
+        return this.driver.applyFrame(count, alpha, buffers)
     }
 
     reset(): void {
-        if (this.state) this.state.reset()
-        else this.pool!.reset()
-        this.shaderTime = 0
+        this.driver.reset()
     }
 }

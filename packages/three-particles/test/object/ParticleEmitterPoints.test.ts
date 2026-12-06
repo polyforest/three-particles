@@ -1,9 +1,10 @@
-import { BufferGeometry } from 'three'
+import { BufferGeometry, PointsMaterial } from 'three'
 import {
     parseEmitter,
     type ParticleEmitterModelJson,
 } from '../../src/model/ParticleEmitterModel'
 import { ParticleEmitterPoints } from '../../src/object/ParticleEmitterPoints'
+import { effectModel, workerEffect } from '../helpers/workerEffect'
 
 function emitterJson(): Partial<ParticleEmitterModelJson> {
     return {
@@ -58,6 +59,7 @@ describe('ParticleEmitterPoints', () => {
 
     it('clones a shared registry geometry so two emitters get independent buffers and drawRanges (TP-4)', () => {
         const sharedGeometry = new BufferGeometry()
+        const materials = { points: new PointsMaterial() }
 
         // Emitter A emits its single particle at (1, 0, 0) within 0.5s
         // (emissionRate 10/s); emitter B keeps the base fixture (rate 1/s) and
@@ -65,6 +67,7 @@ describe('ParticleEmitterPoints', () => {
         const emitterA = parseEmitter({
             emitterJson: {
                 ...emitterJson(),
+                material: 'points',
                 geometry: 'shared',
                 spawn: {
                     type: 'point',
@@ -83,17 +86,22 @@ describe('ParticleEmitterPoints', () => {
                     high: { min: 10, max: 10, ease: 'linear' },
                 },
             },
-            materials: {},
+            materials,
             geometries: { shared: sharedGeometry },
         })
         const emitterB = parseEmitter({
-            emitterJson: { ...emitterJson(), geometry: 'shared' },
-            materials: {},
+            emitterJson: {
+                ...emitterJson(),
+                material: 'points',
+                geometry: 'shared',
+            },
+            materials,
             geometries: { shared: sharedGeometry },
         })
 
-        const pointsA = new ParticleEmitterPoints(emitterA)
-        const pointsB = new ParticleEmitterPoints(emitterB)
+        const { effect } = workerEffect(effectModel(emitterA, emitterB))
+        effect.update(0)
+        const [pointsA, pointsB] = effect.children as ParticleEmitterPoints[]
 
         // Pre-fix, both constructors wrapped the same registry geometry, and
         // the second constructor's setAttribute calls replaced the first
@@ -109,8 +117,7 @@ describe('ParticleEmitterPoints', () => {
 
         // Updating both emitters must stamp each own drawRange and leave the
         // other emitter's buffers untouched.
-        pointsA.update(0.5)
-        pointsB.update(0.5)
+        effect.update(0.5)
         expect(pointsA.geometry.drawRange).toEqual({ start: 0, count: 1 })
         expect(pointsB.geometry.drawRange).toEqual({ start: 0, count: 0 })
 

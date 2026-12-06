@@ -10,6 +10,9 @@ import {
 import type { ParticleEmitterModelJson } from '../../src/model/ParticleEmitterModel'
 import type { SubEmitterModelJson } from '../../src/model/SubEmitterModel'
 import { ParticleEffect } from '../../src/object/ParticleEffect'
+import type { ParticleEffectModel } from '../../src/model'
+import type { SimulationHost } from '../../src/sim/worker/SimulationHost'
+import { hostedSubEmitters, workerEffect } from '../helpers/workerEffect'
 import { MAX_SUB_EMITTER_PARTICLES } from '../../src/object/SubEmitterSystem'
 import { ParticleEmitterPoints } from '../../src/object/ParticleEmitterPoints'
 
@@ -98,11 +101,24 @@ function makeEffect(emitters: ParticleEmitterModelJson[]): ParticleEffect {
         bundledGeometries: {},
         externalGeometries: {},
     })
-    return new ParticleEffect(model)
+    return simulated(model)
 }
 
+// Each effect runs in its own in-process worker; the sub-emitter pools
+// live there.
+const hosts = new WeakMap<ParticleEffect, SimulationHost>()
+
+function simulated(model: ParticleEffectModel): ParticleEffect {
+    const { effect, host } = workerEffect(model)
+    hosts.set(effect, host)
+    return effect
+}
+
+const subEmitters = (effect: ParticleEffect) =>
+    hostedSubEmitters(hosts.get(effect)!)
+
 const pool = (effect: ParticleEffect, uuid: string) =>
-    effect.subEmitterSystem!.pools.get(uuid)!
+    subEmitters(effect).pools.get(uuid)!
 
 function step(effect: ParticleEffect, seconds: number, dT = 1 / 60) {
     for (let t = 0; t < seconds - 1e-9; t += dT) effect.update(dT)
@@ -348,7 +364,7 @@ describe('sub-emitters', () => {
         ])
         step(effect, 0.1)
         expect(pool(effect, 'child').activeStates).toHaveLength(2)
-        expect(effect.subEmitterSystem!.reservedParticles).toBe(big * 2)
+        expect(subEmitters(effect).reservedParticles).toBe(big * 2)
     })
 
     it('children inherit a fraction of the parent velocity', () => {
@@ -477,7 +493,7 @@ describe('sub-emitters', () => {
         expect(pool(effect, 'child').activeStates).toHaveLength(1)
         step(effect, 1)
         expect(pool(effect, 'child').activeStates).toHaveLength(0)
-        expect(effect.subEmitterSystem!.reservedParticles).toBe(0)
+        expect(subEmitters(effect).reservedParticles).toBe(0)
     })
 
     it('reset clears every instance and dispose releases the pools', () => {
@@ -493,11 +509,12 @@ describe('sub-emitters', () => {
         expect(pool(effect, 'child').activeStates).toHaveLength(3)
         effect.reset()
         expect(pool(effect, 'child').activeStates).toHaveLength(0)
-        expect(effect.subEmitterSystem!.reservedParticles).toBe(0)
+        expect(subEmitters(effect).reservedParticles).toBe(0)
 
         step(effect, 0.2)
         effect.dispose()
         expect(effect.children).toHaveLength(0)
+        expect(hosts.get(effect)!.effects.size).toBe(0)
         // Disposed effects rebuild on the next update.
         step(effect, 0.2)
         expect(pool(effect, 'child').activeStates).toHaveLength(3)
@@ -589,7 +606,7 @@ describe('sub-emitters', () => {
             delete json.textures
             for (const material of Object.values(json.materials))
                 delete material.map
-            return new ParticleEffect(
+            return simulated(
                 await new ParticleEffectLoader().parseAsync(
                     json as unknown as ParticleEffectModelJson,
                 ),

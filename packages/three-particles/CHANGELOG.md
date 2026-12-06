@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# Unreleased
+
+### ⚠ BREAKING CHANGES
+
+- **simulation:** particles are now simulated in a Web Worker by a WebAssembly kernel. This is the only simulation path; there is no main-thread or JavaScript-only mode, and no fallback.
+    - `ParticleEffect.update()` throws if module Web Workers or WebAssembly are unavailable, if the worker script fails to load, or if a Content-Security-Policy blocks WebAssembly (it must allow `'wasm-unsafe-eval'`).
+    - The worker file `dist/simulationWorker.js` must be served next to `index.js`. Vite, webpack 5 and Parcel pick it up automatically; otherwise pass `createWorker` to a `ParticleSimulationWorker` and give it to the effect: `new ParticleEffect(model, { worker })`.
+    - Rendering trails the simulation by one `update()`.
+    - The worker simulates a copy of the model: set `emittersNeedUpdate = true` after editing emitters, not only after adding or removing them.
+    - `ParticleEffect.subEmitterSystem` is removed (the pools live in the worker).
+    - Emitter objects (`ParticleEmitterPoints`, `ParticleEmitterInstancedMesh`) no longer simulate. Their second constructor argument is now a particle capacity instead of a `SubEmitterPool`. `ParticleEmitterObject` keeps only `update`, `reset` and `dispose` (`rewind`, `stop` and `setSubEmitterSink` are removed).
+
+### Features
+
+- **simulation:** 3–5× faster particle simulation, and almost no main-thread cost (about 0.3 ms per frame at any particle count). See `docs/PERFORMANCE.md`.
+- `ParticleSimulationWorker` to configure the worker (`createWorker`, `sharedMemory`), and `ParticleEffect.simulationStats` (`stepMs`, `frames`, `sharedMemory`).
+- On cross-origin isolated pages, frames are shared through SharedArrayBuffer instead of being transferred.
+
 # [0.22.0](https://github.com/polyforest/three-particles/compare/three-particles%400.21.0...three-particles%400.22.0) (2026-09-27)
 
 ### Bug Fixes

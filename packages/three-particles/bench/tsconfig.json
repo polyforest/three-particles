@@ -1,0 +1,8 @@
+{
+    "extends": "../tsconfig.json",
+    "include": ["**/*", "../../example/src/stress/stressEffect.ts", "../test/helpers/*.ts"],
+    "compilerOptions": {
+        "noEmit": true,
+        "rootDir": "../.."
+    }
+}

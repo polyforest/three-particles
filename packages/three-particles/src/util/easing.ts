@@ -2,7 +2,7 @@
  * @file A collection of easing functions and their registry.
  */
 
-import { clamp } from 'lodash'
+import clamp from 'lodash/clamp'
 
 /**
  * Function representing an interpolation, taking and returning a number in the

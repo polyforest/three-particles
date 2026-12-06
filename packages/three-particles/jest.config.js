@@ -10,4 +10,8 @@ export default {
     },
     transformIgnorePatterns: ['node_modules/(?!three/)'],
     restoreMocks: true,
+    // workerFactory uses import.meta, which CommonJS can't parse.
+    moduleNameMapper: {
+        '^(.*)/workerFactory$': '<rootDir>/test/helpers/workerFactoryStub.ts',
+    },
 }
