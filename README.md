@@ -55,14 +55,15 @@ Type declarations ship with the package and are referenced by its `types` field.
 
 The repo is a Lerna monorepo with two workspaces: the `three-particles` library and a private Vite example app.
 
-| Command            | What it does                                  |
-| ------------------ | --------------------------------------------- |
-| `npm ci`           | Install dependencies                          |
-| `npm run build`    | Build both workspaces                         |
-| `npm test`         | Jest unit tests for the library               |
-| `npm run lint`     | Prettier check + ESLint                       |
-| `npm run validate` | build + lint + test — the same checks CI runs |
-| `npm run serve`    | Serve the built `www/` output                 |
+| Command            | What it does                                      |
+| ------------------ | ------------------------------------------------- |
+| `npm ci`           | Install dependencies                              |
+| `npm run build`    | Build both workspaces                             |
+| `npm test`         | Jest unit tests for the library                   |
+| `npm run lint`     | Prettier check + ESLint                           |
+| `npm run validate` | build + lint + test — the same checks CI runs     |
+| `npm run www`      | Build, then copy the example app into `www/demo/` |
+| `npm run serve`    | Serve `www/` (the GitHub Pages site) locally      |
 
 To hack on the example app with hot reload: `cd packages/example && npx vite --host`, then open <http://localhost:5173>.
 

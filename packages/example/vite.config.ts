@@ -16,6 +16,9 @@ export default defineConfig({
     base: './',
     build: {
         outDir: '../dist',
+        // outDir is outside the Vite root, so it isn't emptied by default;
+        // stale hashed assets would otherwise pile up in the deployed demo.
+        emptyOutDir: true,
         sourcemap: true,
         minify: true,
         rollupOptions: {
