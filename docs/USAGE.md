@@ -105,7 +105,7 @@ Every `ParticleEffect` is simulated off the main thread: a module Web Worker run
 
 **Requirements.** Web Workers (module workers) and WebAssembly. There is no fallback: if either is unavailable, or the worker script fails to load, `effect.update()` throws an error saying what is missing. Rendering on the server (SSR) or in tests without a `Worker` global therefore needs a worker supplied through `createWorker` (see below), or no `update()` calls. A Content-Security-Policy must allow `'wasm-unsafe-eval'`.
 
-**Loading the worker.** The worker is `simulationWorker.js`, a self-contained file shipped next to the library's `index.js`. The library starts it with `new Worker(new URL('./simulationWorker.js', import.meta.url), { type: 'module' })`, a pattern that Vite, webpack 5 and Parcel recognize and emit as a worker chunk. Without such a bundler (or if your setup moves the file), create the worker yourself:
+**Loading the worker.** The worker is `simulationWorker.js`, a self-contained file shipped next to the library's `index.js`. The library starts it with `new Worker(new URL('./simulationWorker.js', import.meta.url), { type: 'module' })`, a pattern that Vite, webpack 5 and Parcel recognize and emit as a worker chunk. Loading the library from a CDN through an import map also works: browsers refuse cross-origin worker scripts, so the library then starts the worker from a same-origin `blob:` module that imports the CDN's `simulationWorker.js` (the CDN must send CORS headers, as unpkg and jsDelivr do; a CSP must allow `blob:` workers). Without such a bundler (or if your setup moves the file), create the worker yourself:
 
 ```ts
 import { ParticleEffect, ParticleSimulationWorker } from 'three-particles'

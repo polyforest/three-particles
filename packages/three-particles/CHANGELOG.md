@@ -20,6 +20,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 - **simulation:** 3–5× faster particle simulation, and almost no main-thread cost (about 0.3 ms per frame at any particle count). See `docs/PERFORMANCE.md`.
 - `ParticleSimulationWorker` to configure the worker (`createWorker`, `sharedMemory`), and `ParticleEffect.simulationStats` (`stepMs`, `frames`, `sharedMemory`).
 - On cross-origin isolated pages, frames are shared through SharedArrayBuffer instead of being transferred.
+- Loading the library from a CDN through an import map works: the cross-origin worker script is started through a same-origin `blob:` module.
 
 # [0.22.0](https://github.com/polyforest/three-particles/compare/three-particles%400.21.0...three-particles%400.22.0) (2026-09-27)
 
