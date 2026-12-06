@@ -1,7 +1,7 @@
 {
     "name": "three-particles",
-    "version": "0.22.0",
-    "description": "WIP - A particle engine for THREE JS.",
+    "version": "1.0.0",
+    "description": "A fast particle engine for three.js, simulated in a Web Worker with WebAssembly.",
     "main": "dist/index.js",
     "types": "dist/types/6.0",
     "publishConfig": {
