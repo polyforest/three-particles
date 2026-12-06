@@ -18,7 +18,6 @@ import {
     type ParticleEmitterModelJson,
 } from '../../src/model/ParticleEmitterModel'
 import { ParticleEffectLoader } from '../../src/ParticleEffectLoader'
-import { ParticleEffect } from '../../src/object/ParticleEffect'
 import { ParticleEmitterPoints } from '../../src/object/ParticleEmitterPoints'
 import { ParticleEmitterInstancedMesh } from '../../src/object/ParticleEmitterInstancedMesh'
 import {
@@ -29,9 +28,20 @@ import {
     PARTICLE_SHADER_CONTRACT,
     particleFragmentPrefixLines,
 } from '../../src/object/particleShader'
-import type { ParticleEffectModelJson } from '../../src/model'
+import type {
+    ParticleEffectModelJson,
+    ParticleEmitterModel,
+} from '../../src/model'
+import { effectModel, workerEffect } from '../helpers/workerEffect'
 
 const FRAGMENT = 'void main() { gl_FragColor = vColor; }'
+
+/** Runs one emitter in a worker-simulated effect; returns its object. */
+function simulate<T>(model: ParticleEmitterModel, dts: number[]): T {
+    const { effect } = workerEffect(effectModel(model))
+    for (const dt of dts) effect.update(dt)
+    return effect.children[0] as T
+}
 
 function shaderMaterial(particleShader?: Record<string, unknown>) {
     const material = new ShaderMaterial({ fragmentShader: FRAGMENT })
@@ -299,7 +309,7 @@ describe('ParticleEffectLoader and shader materials', () => {
             ),
         )
         const loader = new ParticleEffectLoader()
-        const effect = new ParticleEffect(await loader.parseAsync(json))
+        const { effect } = workerEffect(await loader.parseAsync(json))
         for (let i = 0; i < 30; i++) effect.update(1 / 60)
         const emitter = effect.children[0] as ParticleEmitterPoints
         expect(emitter).toBeInstanceOf(ParticleEmitterPoints)
@@ -310,9 +320,7 @@ describe('ParticleEffectLoader and shader materials', () => {
 
 describe('renderer selection', () => {
     function rendererFor(material: ShaderMaterial | PointsMaterial) {
-        const effect = new ParticleEffect({
-            emitters: [emitterWith(material)],
-        } as never)
+        const { effect } = workerEffect(effectModel(emitterWith(material)))
         effect.update(0)
         return effect.children[0]
     }
@@ -347,8 +355,10 @@ describe('shader emitters on the points path', () => {
 
     it('fills the per-particle contract attributes', () => {
         const material = shaderMaterial({ size: 0.25 })
-        const points = new ParticleEmitterPoints(emitterWith(material))
-        for (let i = 0; i < 20; i++) points.update(0.01)
+        const points = simulate<ParticleEmitterPoints>(
+            emitterWith(material),
+            Array(20).fill(0.01),
+        )
         const a = points.geometry.attributes
         const live = points.geometry.drawRange.count
         expect(live).toBeGreaterThan(0)
@@ -370,12 +380,13 @@ describe('shader emitters on the points path', () => {
     })
 
     it('keeps a particle seed stable across frames', () => {
-        const points = new ParticleEmitterPoints(
-            emitterWith(shaderMaterial({}), 1),
+        const { effect } = workerEffect(
+            effectModel(emitterWith(shaderMaterial({}), 1)),
         )
-        points.update(0.05)
+        effect.update(0.05)
+        const points = effect.children[0] as ParticleEmitterPoints
         const first = points.geometry.attributes.particleSeed.getX(0)
-        points.update(0.05)
+        effect.update(0.05)
         expect(points.geometry.attributes.particleSeed.getX(0)).toBe(first)
     })
 
@@ -393,10 +404,8 @@ describe('shader emitters on the points path', () => {
 
     it('sets the contract uniforms per emitter before each draw', () => {
         const material = shaderMaterial({})
-        const a = new ParticleEmitterPoints(emitterWith(material))
-        const b = new ParticleEmitterPoints(emitterWith(material))
-        a.update(0.5)
-        b.update(0.25)
+        const a = simulate<ParticleEmitterPoints>(emitterWith(material), [0.5])
+        const b = simulate<ParticleEmitterPoints>(emitterWith(material), [0.25])
         const draw = (points: ParticleEmitterPoints) =>
             points.onBeforeRender(
                 fakeRenderer as never,
@@ -422,9 +431,10 @@ describe('shader emitters on the points path', () => {
 
     it('restarts uTime on reset', () => {
         const material = shaderMaterial({})
-        const points = new ParticleEmitterPoints(emitterWith(material))
-        points.update(0.5)
-        points.reset()
+        const { effect } = workerEffect(effectModel(emitterWith(material)))
+        effect.update(0.5)
+        effect.reset()
+        const points = effect.children[0] as ParticleEmitterPoints
         points.onBeforeRender(
             fakeRenderer as never,
             undefined as never,
@@ -440,8 +450,10 @@ describe('shader emitters on the points path', () => {
 describe('shader emitters on the mesh path', () => {
     it('fills per-instance contract attributes, including alpha', () => {
         const material = shaderMaterial({ render: 'mesh' })
-        const mesh = new ParticleEmitterInstancedMesh(emitterWith(material))
-        for (let i = 0; i < 20; i++) mesh.update(0.01)
+        const mesh = simulate<ParticleEmitterInstancedMesh>(
+            emitterWith(material),
+            Array(20).fill(0.01),
+        )
         const a = mesh.geometry.attributes
         expect(a.particleColor).toBeInstanceOf(InstancedBufferAttribute)
         expect(mesh.count).toBeGreaterThan(0)

@@ -1,0 +1,18 @@
+[package]
+name = "three-particles-sim"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "WebAssembly per-particle simulation kernel for three-particles."
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = true

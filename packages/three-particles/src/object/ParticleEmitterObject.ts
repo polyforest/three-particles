@@ -1,14 +1,14 @@
-import type { SubEmitterSink } from '../state'
-
+/**
+ * An emitter's render object inside a `ParticleEffect`. The particles are
+ * simulated in the effect's worker; the object receives each frame.
+ */
 export interface ParticleEmitterObject {
     readonly isParticleEmitterObject: true
 
+    /** Advances the object's shader clock (`uTime`). */
     update(dT: number): void
-    rewind(): void
-    stop(allowCompletion: boolean): void
+    /** Restarts the shader clock. */
     reset(): void
-    /** Routes the emitter's sub-emitter triggers. */
-    setSubEmitterSink(sink: SubEmitterSink | null): void
     dispose(): void
 }
 

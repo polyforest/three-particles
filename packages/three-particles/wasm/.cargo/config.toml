@@ -1,0 +1,7 @@
+[build]
+target = "wasm32-unknown-unknown"
+
+[target.wasm32-unknown-unknown]
+# JS allocates particle buffers from __heap_base upward; the kernel itself
+# needs only a small stack.
+rustflags = ["-C", "link-arg=--export=__heap_base", "-C", "link-arg=-zstack-size=65536"]

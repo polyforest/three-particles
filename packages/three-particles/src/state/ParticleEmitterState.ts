@@ -2,7 +2,7 @@ import { RgbaColor, ParticleState } from './ParticleState'
 import { ParticleEmitterModel, SubEmitterModel, valueFromRange } from '../model'
 import { PropertyValue } from './PropertyValue'
 import { arrayOf } from '../util'
-import { clamp } from 'lodash'
+import clamp from 'lodash/clamp'
 import { Vector3 } from 'three'
 
 /**

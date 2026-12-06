@@ -10,7 +10,9 @@
     "scripts": {
         "test": "jest",
         "build": "tsx buildSrc/build.ts && tsc -p tsconfig.json",
-        "watch": "tsx buildSrc/build.ts -w"
+        "watch": "tsx buildSrc/build.ts -w",
+        "bench": "esbuild bench/simBench.ts --bundle --platform=node --format=esm --outfile=bench/dist/simBench.mjs --log-level=warning && node bench/dist/simBench.mjs",
+        "build:wasm": "tsx buildSrc/buildWasm.ts"
     },
     "files": [
         "dist",

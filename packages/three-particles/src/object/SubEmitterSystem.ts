@@ -5,6 +5,7 @@ import {
     SubEmitterModel,
     subEmitterTemplateIds,
 } from '../model'
+import { orderTemplates } from '../sim/templateOrder'
 import {
     ParticleEmitterState,
     ParticleState,
@@ -148,23 +149,7 @@ export class SubEmitterSystem implements SubEmitterSink {
      * spawns (children spawned this frame then also simulate this frame).
      */
     orderedPools(model: ParticleEffectModel): SubEmitterPool[] {
-        const depth = new Map<string, number>()
-        const byId = new Map(model.emitters.map((e) => [e.uuid, e]))
-        const roots = model.emitters.filter((e) => !this.pools.has(e.uuid))
-        const walk = (id: string, d: number) => {
-            for (const sub of byId.get(id)?.subEmitters ?? []) {
-                if ((depth.get(sub.emitter) ?? 0) < d + 1) {
-                    depth.set(sub.emitter, d + 1)
-                    walk(sub.emitter, d + 1)
-                }
-            }
-        }
-        for (const root of roots) walk(root.uuid, 0)
-        return [...this.pools.values()].sort(
-            (a, b) =>
-                (depth.get(a.template.uuid) ?? 0) -
-                (depth.get(b.template.uuid) ?? 0),
-        )
+        return orderTemplates(model).map((t) => this.pools.get(t.uuid)!)
     }
 
     reserve(count: number): boolean {
