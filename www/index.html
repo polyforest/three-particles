@@ -206,7 +206,8 @@
                     </button>
                 </div>
                 <div class="cta-row">
-                    <a class="btn primary" href="./example.html">Live demo</a>
+                    <a class="btn primary" href="./demo/">Live demo</a>
+                    <a class="btn" href="./demo/stress.html">Stress test</a>
                     <button class="btn" id="codepenBtn" type="button">
                         Try it on CodePen
                     </button>
@@ -250,8 +251,12 @@
                     </figure>
                 </div>
                 <p>
-                    <a href="./example.html">Open the full demo</a> for orbit
-                    controls, shadows, and an effect authored in the editor.
+                    <a href="./demo/">Open the full demo</a> for orbit controls,
+                    shadows, a custom particle shader and chained sub-emitter
+                    effects, or the
+                    <a href="./demo/stress.html">stress test</a> to push up to a
+                    million particles through the worker + WebAssembly
+                    simulation.
                 </p>
             </section>
 
@@ -312,8 +317,8 @@ effect.update(delta)</code></pre>
                     >
                     edits effects in the browser and exports the same JSON the
                     runtime loads, so what you design there drops straight into
-                    your scene. The tornado in the
-                    <a href="./example.html">demo</a> was made with it.
+                    your scene. The effects in the
+                    <a href="./demo/">demo</a> use the same format.
                 </p>
             </section>
 

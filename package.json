@@ -21,7 +21,7 @@
         "vite": "^8.3.1"
     },
     "scripts": {
-        "clean": "rimraf www && lerna run clean",
+        "clean": "rimraf www/demo && lerna run clean",
         "lint": "npm run prettier:check && eslint .",
         "lint:write": "npm run prettier:write && eslint . --fix",
         "prettier:check": "prettier . --check --cache",
@@ -29,6 +29,7 @@
         "build": "lerna run build",
         "watch": "lerna run watch --parallel",
         "prewww": "lerna run build",
+        "www": "node scripts/copyDemoToWww.js",
         "test": "lerna run test",
         "validate": "lerna run build && lerna run lint && lerna run test",
         "serve": "http-server www"

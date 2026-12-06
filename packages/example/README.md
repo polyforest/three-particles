@@ -1,6 +1,6 @@
 # three-particles example
 
-A Vite app demonstrating the `three-particles` library in a complete scene. It is also the source of the [live demo](https://polyforest.github.io/three-particles/) deployed to GitHub Pages.
+A Vite app demonstrating the `three-particles` library in a complete scene. It is also the [live demo](https://polyforest.github.io/three-particles/demo/) deployed to GitHub Pages; the demo page links to the stress test (`stress.html`).
 
 ## What it shows
 
@@ -52,6 +52,6 @@ npx vite --host
 
 Open <http://localhost:5173> (or <http://localhost:5173/stress.html> for the stress test). The dev server parses the Vite startup output for the actual port if 5173 is taken.
 
-`npm run build` in this package emits to `packages/example/dist`, which the release workflow deploys as the repo-root `www/` GitHub Pages output.
+`npm run build` in this package emits to `packages/example/dist`. The GitHub Pages site is the repo-root `www/` folder: a hand-maintained landing page plus this app, copied into `www/demo/` by `npm run www` (the release workflow does the same before deploying). The demo is served at <https://polyforest.github.io/three-particles/demo/> and the stress test at <https://polyforest.github.io/three-particles/demo/stress.html>. To preview the site locally: `npm run www && npm run serve` from the repo root. The old `example.html` redirects to `demo/`.
 
 See [docs/USAGE.md](../../docs/USAGE.md) for the full usage guide, including the effect JSON format.

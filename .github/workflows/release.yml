@@ -201,8 +201,12 @@ jobs:
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-            # www/ is hand-maintained static content (the example page loads
-            # the published package from unpkg), so it is deployed as committed.
+            # www/ is the hand-maintained landing page; the example app (the
+            # demo and stress test) is built from this commit into www/demo/
+            # (`npm run www` builds the workspaces first).
+            - name: Build the demo into www/demo
+              run: npm run www
+
             - name: Deploy JS to GitHub Pages
               uses: JamesIves/github-pages-deploy-action@v4
               with:

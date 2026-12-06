@@ -60,3 +60,6 @@ dist/
 /jsdocs/
 /act/
 /.idea/
+
+# Built example app, copied in by `npm run www`
+/www/demo/

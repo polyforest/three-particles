@@ -29,6 +29,25 @@
                 animation: fadeIn ease 2s;
             }
 
+            #stressLink {
+                position: fixed;
+                top: 12px;
+                right: 12px;
+                padding: 8px 14px;
+                border-radius: 6px;
+                background: rgba(0, 0, 0, 0.6);
+                color: #9cd3ff;
+                font:
+                    600 14px/1.4 system-ui,
+                    sans-serif;
+                text-decoration: none;
+            }
+
+            #stressLink:hover {
+                background: rgba(0, 0, 0, 0.8);
+                color: #fff;
+            }
+
             #hint {
                 position: fixed;
                 bottom: 12px;
@@ -48,6 +67,11 @@
 
     <body>
         <canvas id="mainCanvas"></canvas>
+        <!-- Relative, so it works from the dev server root and from the
+             deployed demo/ folder alike. -->
+        <a id="stressLink" href="./stress.html"
+            >Stress test: up to 1M particles &rarr;</a
+        >
         <div id="hint">
             P pause &middot; R rewind &middot; S stop &middot; X reset
         </div>
