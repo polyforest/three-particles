@@ -8,6 +8,7 @@ The library is ESM-only and expects `three` `>=0.186.1 <0.187.0` as a peer depen
 - Quick start
 - Loading effects
 - The `ParticleEffect` runtime
+- How particles are simulated: a Web Worker running WebAssembly
 - Effect JSON reference
 - Textures in practice
 - Materials and rendering paths
@@ -81,19 +82,52 @@ The loader is pre-seeded with one default texture: a `radial` key holding a smal
 const effect = new ParticleEffect(model)
 ```
 
-| Member                  | Description                                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `update(deltaSeconds)`  | Advances all emitters. Call once per frame with the real frame delta.                                                     |
-| `rewind()`              | Rewinds all emitters to their start.                                                                                      |
-| `stop(allowCompletion)` | Stops emission; with `true`, live particles finish their lives before the effect goes quiet.                              |
-| `reset()`               | Immediately resets all emitters and particles to their initial state.                                                     |
-| `clone()`               | Returns a new `ParticleEffect` sharing the same model — cheap way to place a second copy of an effect.                    |
-| `dispose()`             | Releases the emitters' own buffers and the sub-emitter pools. The effect rebuilds them if updated again.                  |
-| `subEmitterSystem`      | The sub-emitter pools (`pools`, keyed by template uuid, with `activeStates`), or `null` when no emitter has sub-emitters. |
-| `model`                 | The `ParticleEffectModel` this effect renders (readonly).                                                                 |
-| `emittersNeedUpdate`    | Set `true` after mutating `model.emitters` (adding or removing emitters); the change is picked up on the next `update()`. |
+The particles are simulated in a Web Worker by a WebAssembly kernel; see [How particles are simulated](#how-particles-are-simulated-a-web-worker-running-webassembly) for what that requires.
+
+| Member                  | Description                                                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `update(deltaSeconds)`  | Advances all emitters. Call once per frame with the real frame delta. Posts a step to the simulation worker and returns without waiting.                      |
+| `rewind()`              | Rewinds all emitters to their start.                                                                                                                          |
+| `stop(allowCompletion)` | Stops emission; with `true`, live particles finish their lives before the effect goes quiet.                                                                  |
+| `reset()`               | Immediately resets all emitters and particles to their initial state.                                                                                         |
+| `clone()`               | Returns a new `ParticleEffect` sharing the same model (and options) — cheap way to place a second copy of an effect.                                          |
+| `dispose()`             | Releases the emitters' buffers and detaches the effect from its worker. The effect rebuilds them if updated again.                                            |
+| `model`                 | The `ParticleEffectModel` this effect renders (readonly).                                                                                                     |
+| `emittersNeedUpdate`    | Set `true` after changing the model — adding, removing **or editing** emitters (the worker simulates a copy); the change is picked up on the next `update()`. |
+| `options`               | The `ParticleEffectOptions` passed to the constructor (readonly): `{ worker?: ParticleSimulationWorker }`.                                                    |
+| `simulationStats`       | `{ stepMs, frames, sharedMemory }`: the worker's time for the last step, frames received so far, and whether frames arrive through SharedArrayBuffer.         |
 
 Both render paths enable shadow casting/receiving by default and disable frustum culling, since particles can spread beyond any static bounding volume.
+
+## How particles are simulated: a Web Worker running WebAssembly
+
+Every `ParticleEffect` is simulated off the main thread: a module Web Worker runs the per-particle work (property timelines, integration, and writing the render buffers) in a small WebAssembly kernel and hands each frame back to the effect's emitter objects. The main thread only posts steps and uploads the finished buffers. There is no main-thread or JavaScript-only mode.
+
+**Requirements.** Web Workers (module workers) and WebAssembly. There is no fallback: if either is unavailable, or the worker script fails to load, `effect.update()` throws an error saying what is missing. Rendering on the server (SSR) or in tests without a `Worker` global therefore needs a worker supplied through `createWorker` (see below), or no `update()` calls. A Content-Security-Policy must allow `'wasm-unsafe-eval'`.
+
+**Loading the worker.** The worker is `simulationWorker.js`, a self-contained file shipped next to the library's `index.js`. The library starts it with `new Worker(new URL('./simulationWorker.js', import.meta.url), { type: 'module' })`, a pattern that Vite, webpack 5 and Parcel recognize and emit as a worker chunk. Without such a bundler (or if your setup moves the file), create the worker yourself:
+
+```ts
+import { ParticleEffect, ParticleSimulationWorker } from 'three-particles'
+
+const worker = new ParticleSimulationWorker({
+    createWorker: () =>
+        new Worker('/assets/simulationWorker.js', { type: 'module' }),
+})
+const effect = new ParticleEffect(model, { worker })
+```
+
+By default all effects share one worker, `ParticleSimulationWorker.shared`. Pass separate `ParticleSimulationWorker` instances to spread effects over several cores. `worker.terminate()` stops a worker; effects on it then throw on `update()`.
+
+**One frame of latency.** `update(dT)` posts a step and returns immediately; the result is applied when the worker replies, so what is drawn trails the simulation by one update. Each effect keeps one step in flight: if the previous step is still running, `dT` accumulates into the next one, so simulated time keeps up with real time and the main thread never waits. If a step takes longer than a frame, rendering continues at full rate showing the latest finished step; `effect.simulationStats` shows the worker's step time and how many frames it has delivered.
+
+**Cross-origin isolation is optional.** Frames normally come back as transferred (zero-copy) buffers that are handed back to the worker for reuse. On a [cross-origin isolated](https://developer.mozilla.org/docs/Web/API/Window/crossOriginIsolated) page — served with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` — the worker writes into double-buffered `SharedArrayBuffer`s instead. Both behave and perform alike; `simulationStats.sharedMemory` says which is in use, and `new ParticleSimulationWorker({ sharedMemory: false })` forces transfers.
+
+**Editing a model.** The worker receives a copy of the model's simulation data (materials, textures and geometries stay on the main thread). After changing the model — not only adding or removing emitters, but editing their properties too — set `effect.emittersNeedUpdate = true` so the effect rebuilds on the next `update()`.
+
+**Sub-emitters** run inside the worker too. Emitters with `subEmitters`, and the templates they spawn, use the library's JavaScript emitter simulation there (their triggers call back per particle into the sub-emitter system); all other emitters use the WebAssembly kernel. Both produce identical particles.
+
+For measured speed-ups, see [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Effect JSON reference
 
@@ -423,4 +457,4 @@ Textures, materials, and geometries created by the loader are fresh instances pe
 
 ## The example app
 
-[`packages/example`](../packages/example) is a Vite app demonstrating the full runtime: a `Points`-path fire, a fragment-mode particle shader, an instanced-mesh emitter, and two sub-emitter effects (a chained firework and a waterfall that splashes) side by side, with keyboard playback controls (`P` pause, `R` rewind, `S` stop, `X` reset). See its [README](../packages/example/README.md) for run instructions.
+[`packages/example`](../packages/example) is a Vite app demonstrating the full runtime: a `Points`-path fire, a fragment-mode particle shader, an instanced-mesh emitter, and two sub-emitter effects (a chained firework and a waterfall that splashes) side by side, with keyboard playback controls (`P` pause, `R` rewind, `S` stop, `X` reset). Its second page, `stress.html`, is a stress test with a particle-count slider, emitter and render-path choices, and live timing stats. See its [README](../packages/example/README.md) for run instructions.

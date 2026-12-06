@@ -23,6 +23,17 @@ All effects load through `ParticleEffectLoader` and are added to the scene as `P
 | `S` | `stop(true)` — stop emitting; live particles finish their lives |
 | `X` | `reset()` — immediate reset to the initial state                |
 
+## Stress test: `stress.html`
+
+A grid of emitters (64 by default) with a configurable total particle count, to see how the library's [worker + WebAssembly simulation](../../docs/USAGE.md#how-particles-are-simulated-a-web-worker-running-webassembly) holds up:
+
+- **Particles slider** (10k–1M), **emitter count**, and **render path** (point sprites or instanced cubes).
+- **Stats panel**: FPS; simulation updates per second (frames delivered by the worker, which can be lower than FPS when a step takes longer than a frame); the worker's step time; the main thread's `update()` time and whole frame time (`update()` + `render()`); and whether frames travel through SharedArrayBuffer or as transferred buffers. If the simulation can't run (no Worker or WebAssembly), the panel shows the error.
+
+URL parameters set the initial state: `?particles=512000&emitters=64&render=mesh`.
+
+The dev and preview servers send COOP/COEP headers, so the page is cross-origin isolated and frames use SharedArrayBuffer. On hosts without those headers (GitHub Pages) frames are transferred instead.
+
 ## Running it
 
 From the repo root:
@@ -39,7 +50,7 @@ cd packages/example
 npx vite --host
 ```
 
-Open <http://localhost:5173>. The dev server parses the Vite startup output for the actual port if 5173 is taken.
+Open <http://localhost:5173> (or <http://localhost:5173/stress.html> for the stress test). The dev server parses the Vite startup output for the actual port if 5173 is taken.
 
 `npm run build` in this package emits to `packages/example/dist`, which the release workflow deploys as the repo-root `www/` GitHub Pages output.
 
