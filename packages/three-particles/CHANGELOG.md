@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.23.0](https://github.com/polyforest/three-particles/compare/three-particles%400.22.0...three-particles%400.23.0) (2026-12-06)
+
+- feat!: simulate particles in a Web Worker with a WebAssembly kernel ([f021652](https://github.com/polyforest/three-particles/commit/f0216520f7bfaff7d7f58ee8f6e138b8fa731dc0))
+
+### Bug Fixes
+
+- **worker:** start the worker through a blob when loaded cross-origin ([c169088](https://github.com/polyforest/three-particles/commit/c169088e9bbca626e888591f434d6f61e8bd62fb))
+
+### BREAKING CHANGES
+
+- particles are simulated only in a Web Worker running
+  WebAssembly, with no main-thread or JS-only fallback. update() throws
+  without Workers/WebAssembly. simulationWorker.js must be served next to
+  index.js, or supplied via `new ParticleSimulationWorker({ createWorker })`.
+  Rendering trails the simulation by one update. Set emittersNeedUpdate
+  after editing the model. ParticleEffect.subEmitterSystem is removed.
+  Emitter objects no longer simulate: their constructor takes a capacity
+  instead of a SubEmitterPool, and ParticleEmitterObject has only update,
+  reset and dispose.
+
 # Unreleased
 
 ### ⚠ BREAKING CHANGES
