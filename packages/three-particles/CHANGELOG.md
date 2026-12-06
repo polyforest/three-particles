@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-# Unreleased
+# [1.0.0](https://github.com/polyforest/three-particles/compare/three-particles%400.22.0...three-particles%401.0.0) (2026-12-06)
 
 ### ⚠ BREAKING CHANGES
 
@@ -14,6 +14,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
     - The worker simulates a copy of the model: set `emittersNeedUpdate = true` after editing emitters, not only after adding or removing them.
     - `ParticleEffect.subEmitterSystem` is removed (the pools live in the worker).
     - Emitter objects (`ParticleEmitterPoints`, `ParticleEmitterInstancedMesh`) no longer simulate. Their second constructor argument is now a particle capacity instead of a `SubEmitterPool`. `ParticleEmitterObject` keeps only `update`, `reset` and `dispose` (`rewind`, `stop` and `setSubEmitterSink` are removed).
+
+### Bug Fixes
+
+- **worker:** start the worker through a blob when loaded cross-origin ([c169088](https://github.com/polyforest/three-particles/commit/c169088e9bbca626e888591f434d6f61e8bd62fb))
 
 ### Features
 
