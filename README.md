@@ -17,6 +17,8 @@ npm install three-particles
 
 The library is ESM-only and expects `three` `>=0.186.1 <0.187.0` as a peer dependency.
 
+Particles are simulated off the main thread, in a Web Worker running a WebAssembly kernel, so the library needs module Web Workers and WebAssembly (there is no fallback). The worker file, `simulationWorker.js`, ships next to `index.js` and is picked up automatically by Vite, webpack 5 and Parcel; other setups pass `createWorker` to a `ParticleSimulationWorker`. Cross-origin isolation is optional (it lets frames use SharedArrayBuffer). See [How particles are simulated](https://github.com/polyforest/three-particles/blob/main/docs/USAGE.md#how-particles-are-simulated-a-web-worker-running-webassembly) and [PERFORMANCE.md](https://github.com/polyforest/three-particles/blob/main/docs/PERFORMANCE.md).
+
 ## Usage
 
 ```ts
@@ -43,6 +45,7 @@ effect.update(delta)
 
 - `ParticleEffectLoader` — a standard `THREE.Loader` that fetches and parses an effect JSON file into a `ParticleEffectModel`.
 - `ParticleEffect` — a `THREE.Group` wrapping the loaded model; add it to your scene and drive it with `update(deltaSeconds)`.
+- `ParticleSimulationWorker` — the Web Worker that simulates effects; create one to choose how the worker script is loaded (see below).
 - `model` — the `ParticleEffectModel` schema with `parse*` helpers and defaults, for building or modifying effects in code.
 - `materialDefaults` — `createCircleGradientTexture()` and `getDefaultRadial()` for stock particle textures.
 
