@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>three-particles stress test</title>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0"
+        />
+        <link rel="icon" type="image/png" href="favicon.png" />
+        <style>
+            body,
+            html {
+                margin: 0;
+                width: 100%;
+                height: 100%;
+                background: #111;
+                font:
+                    13px/1.4 system-ui,
+                    sans-serif;
+                color: #ddd;
+            }
+            #mainCanvas {
+                width: 100%;
+                height: 100%;
+                display: block;
+            }
+            .panel {
+                position: fixed;
+                background: rgba(0, 0, 0, 0.72);
+                border-radius: 8px;
+                padding: 10px 12px;
+            }
+            #controls {
+                top: 12px;
+                left: 12px;
+                width: 290px;
+            }
+            #controls label {
+                display: block;
+                margin: 6px 0 2px;
+                color: #aaa;
+            }
+            #controls select,
+            #controls input[type='range'] {
+                width: 100%;
+            }
+            #stats {
+                top: 12px;
+                right: 12px;
+                min-width: 260px;
+                font-family: ui-monospace, Menlo, monospace;
+            }
+            #stats .big {
+                font-size: 28px;
+                font-weight: 600;
+            }
+            #stats table {
+                border-collapse: collapse;
+                width: 100%;
+            }
+            #stats td {
+                padding: 1px 0;
+            }
+            #stats td:last-child {
+                text-align: right;
+            }
+            #stats .bar {
+                height: 6px;
+                background: #333;
+                border-radius: 3px;
+                margin: 2px 0 6px;
+            }
+            #stats .bar > div {
+                height: 100%;
+                border-radius: 3px;
+                background: #63b3ed;
+            }
+            .note {
+                color: #888;
+                font-size: 12px;
+                margin-top: 8px;
+            }
+        </style>
+    </head>
+    <body>
+        <canvas id="mainCanvas"></canvas>
+        <div id="controls" class="panel">
+            <strong>Stress test</strong>
+            <div class="note">
+                Simulated in a Web Worker by the WebAssembly kernel.
+            </div>
+            <label for="particles"
+                >Particles: <span id="particlesLabel"></span
+            ></label>
+            <input
+                id="particles"
+                type="range"
+                min="10000"
+                max="1000000"
+                step="10000"
+            />
+            <label for="emitters">Emitters</label>
+            <select id="emitters">
+                <option>16</option>
+                <option>64</option>
+                <option>256</option>
+            </select>
+            <label for="render">Render path</label>
+            <select id="render">
+                <option value="points">points (PointsMaterial)</option>
+                <option value="mesh">instanced mesh (cubes)</option>
+            </select>
+            <div class="note" id="env"></div>
+        </div>
+        <div id="stats" class="panel"></div>
+        <script type="module" src="/src/stress/main.ts"></script>
+    </body>
+</html>
