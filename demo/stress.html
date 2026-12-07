@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>three-particles stress test</title>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0"
+        />
+        <link rel="icon" type="image/png" href="./assets/favicon-C6qHl_U9.png" />
+        <style>body,html{color:#ddd;background:#111;width:100%;height:100%;margin:0;font:13px/1.4 system-ui,sans-serif}#mainCanvas{width:100%;height:100%;display:block}.panel{background:#000000b8;border-radius:8px;padding:10px 12px;position:fixed}#controls{width:290px;top:12px;left:12px}#controls label{color:#aaa;margin:6px 0 2px;display:block}#controls select,#controls input[type=range]{width:100%}#stats{min-width:260px;font-family:ui-monospace,Menlo,monospace;top:12px;right:12px}#stats .big{font-size:28px;font-weight:600}#stats table{border-collapse:collapse;width:100%}#stats td{padding:1px 0}#stats td:last-child{text-align:right}#stats .bar{background:#333;border-radius:3px;height:6px;margin:2px 0 6px}#stats .bar>div{background:#63b3ed;border-radius:3px;height:100%}.back{color:#9cd3ff;margin-bottom:8px;text-decoration:none;display:block}.note{color:#888;margin-top:8px;font-size:12px}</style>
+      <script type="module" crossorigin src="./assets/stress-D5yrfjEI.js"></script>
+      <link rel="modulepreload" crossorigin href="./assets/OrbitControls-BX8VL-NN.js">
+    </head>
+    <body>
+        <canvas id="mainCanvas"></canvas>
+        <div id="controls" class="panel">
+            <a class="back" href="./">&larr; Back to the demo</a>
+            <strong>Stress test</strong>
+            <div class="note">
+                Simulated in a Web Worker by the WebAssembly kernel.
+            </div>
+            <label for="particles"
+                >Particles: <span id="particlesLabel"></span
+            ></label>
+            <input
+                id="particles"
+                type="range"
+                min="10000"
+                max="1000000"
+                step="10000"
+            />
+            <label for="emitters">Emitters</label>
+            <select id="emitters">
+                <option>16</option>
+                <option>64</option>
+                <option>256</option>
+            </select>
+            <label for="render">Render path</label>
+            <select id="render">
+                <option value="points">points (PointsMaterial)</option>
+                <option value="mesh">instanced mesh (cubes)</option>
+            </select>
+            <div class="note" id="env"></div>
+        </div>
+        <div id="stats" class="panel"></div>
+    </body>
+</html>
