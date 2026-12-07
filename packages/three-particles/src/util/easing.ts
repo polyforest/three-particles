@@ -115,19 +115,42 @@ export type EasingVariants<T extends Record<string, EasingFun>> = {
 }
 
 /**
+ * Easings without In/Out variants, mostly for shaping random distributions.
+ *
+ * - `circleInverse`: a semicircle over [0, 1] (sqrt(x(1 − x)) rising to 0.5,
+ *   then mirrored): steep at the ends and flat in the middle, so uniform
+ *   samples bunch toward the middle of a range. Ported from the original
+ *   AcornUI engine's Easing.circleInverse.
+ */
+const distributionEasings = {
+    circleInverse: (x: number): number => {
+        const a = clamp(x, 0, 1)
+        const s = sqrt(a * (1 - a))
+        return a <= 0.5 ? s : 1 - s
+    },
+} satisfies Record<string, EasingFun>
+
+/**
  * Maps the base easings to their out/inout variants.
  */
-export const easings: EasingVariants<typeof baseEasings> = Object.fromEntries(
-    Object.entries(baseEasings).flatMap(([key, fn]) => [
-        [key, fn],
-        [`${key}In`, fn],
-        [`${key}Out`, easeOut(fn)],
-        [`${key}InOut`, easeInOut(fn)],
-    ]),
-) as EasingVariants<typeof baseEasings>
+export const easings: EasingVariants<typeof baseEasings> &
+    typeof distributionEasings = {
+    ...(Object.fromEntries(
+        Object.entries(baseEasings).flatMap(([key, fn]) => [
+            [key, fn],
+            [`${key}In`, fn],
+            [`${key}Out`, easeOut(fn)],
+            [`${key}InOut`, easeInOut(fn)],
+        ]),
+    ) as EasingVariants<typeof baseEasings>),
+    ...distributionEasings,
+}
 
 /**
  * Supported easing function identifiers.
+ *
+ * Easings run inside the simulation worker, which has its own copy of this
+ * registry: adding entries to `easings` on the main thread doesn't reach it.
  */
 export type EaseType = keyof typeof easings
 
@@ -155,7 +178,7 @@ export function getEase(type: EaseType): EasingFun {
 export function validateEaseId(ease: string, context: string): void {
     if (!Object.prototype.hasOwnProperty.call(easings, ease)) {
         throw new Error(
-            `Invalid ease id '${ease}' in ${context}: unknown easing. Use a base easing (linear, quad, cubic, quart, quint, sine, circ, back, elastic, bounce) with an optional In/Out/InOut suffix.`,
+            `Invalid ease id '${ease}' in ${context}: unknown easing. Use a base easing (linear, quad, cubic, quart, quint, sine, circ, back, elastic, bounce) with an optional In/Out/InOut suffix, or circleInverse.`,
         )
     }
 }

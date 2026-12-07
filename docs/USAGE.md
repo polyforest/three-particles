@@ -223,6 +223,8 @@ Unknown ids warn once and no-op.
 
 `linear`, `quad`, `cubic`, `quart`, `quint`, `sine`, `circ`, `back`, `bounce` — each also available with an `In` / `Out` / `InOut` suffix (`cubicOut`, `sineInOut`, …). The plain name and its `In` variant behave identically.
 
+`circleInverse` (no suffixes): steep at both ends and flat in the middle, so random values sampled through it bunch toward the middle of their range.
+
 ## Textures in practice
 
 Three ways to get a texture into an effect:
