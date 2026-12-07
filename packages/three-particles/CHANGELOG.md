@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [1.1.0](https://github.com/polyforest/three-particles/compare/three-particles%401.0.0...three-particles%401.1.0) (2026-12-07)
+
+### Features
+
+- **easing:** built-in circleInverse distribution easing ([cf24dc2](https://github.com/polyforest/three-particles/commit/cf24dc2a3f372c3788c9a66025255245c15ea3d9))
+
 # [1.0.0](https://github.com/polyforest/three-particles/compare/three-particles%400.22.0...three-particles%401.0.0) (2026-12-06)
 
 ### ⚠ BREAKING CHANGES
