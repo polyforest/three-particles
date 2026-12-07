@@ -83,4 +83,32 @@ describe('easing', () => {
             expect(mid).toBeLessThan(1)
         })
     })
+
+    describe('circleInverse', () => {
+        const f = getEase('circleInverse')
+
+        it('runs 0 → 0.5 → 1, steep at the ends and flat in the middle', () => {
+            expect(f(0)).toBe(0)
+            expect(f(0.5)).toBeCloseTo(0.5)
+            expect(f(1)).toBe(1)
+            expect(f(0.25)).toBeCloseTo(Math.sqrt(0.25 * 0.75))
+            expect(f(0.75)).toBeCloseTo(1 - Math.sqrt(0.25 * 0.75))
+            // Flat in the middle: a small step there moves the output much less than at an end.
+            expect(f(0.55) - f(0.45)).toBeLessThan((f(0.1) - f(0)) / 2)
+        })
+
+        it('clamps outside [0, 1] and is a registered id', () => {
+            expect(f(-1)).toBe(0)
+            expect(f(2)).toBe(1)
+            expect(
+                Object.prototype.hasOwnProperty.call(easings, 'circleInverse'),
+            ).toBe(true)
+            expect(
+                Object.prototype.hasOwnProperty.call(
+                    easings,
+                    'circleInverseOut',
+                ),
+            ).toBe(false)
+        })
+    })
 })
