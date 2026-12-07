@@ -1,9 +1,12 @@
 # Change Log
 
-All notable changes to this project will be documented in this file.
-See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
+The library's changelog is **[packages/three-particles/CHANGELOG.md](packages/three-particles/CHANGELOG.md)**, updated with every release (each release is also on the [GitHub releases page](https://github.com/polyforest/three-particles/releases)).
 
-# [0.6.0](https://github.com/polyforest/three-particles/compare/v0.5.0...v0.6.0) (2025-09-20)
+## Before 0.7: the monorepo's combined changelog
+
+Kept for history: these entries covered the editor and the library together, before the library was versioned on its own.
+
+### [0.6.0](https://github.com/polyforest/three-particles/compare/v0.5.0...v0.6.0) (2025-09-20)
 
 ### Bug Fixes
 
@@ -35,7 +38,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 - wip emitter list ([300f184](https://github.com/polyforest/three-particles/commit/300f184923f642d0885937ef189d0b6b720b9881))
 - wip emitter list ([733c41e](https://github.com/polyforest/three-particles/commit/733c41e76ef87b569815ffbbc46a60233a0eb0b5))
 
-# [0.5.0](https://github.com/polyforest/three-particles/compare/v0.4.2...v0.5.0) (2025-08-30)
+### [0.5.0](https://github.com/polyforest/three-particles/compare/v0.4.2...v0.5.0) (2025-08-30)
 
 ### Bug Fixes
 
@@ -57,7 +60,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 **Note:** Version bump only for package three-particles-composite
 
-# [0.4.0](https://github.com/polyforest/three-particles/compare/v0.3.2...v0.4.0) (2025-03-31)
+### [0.4.0](https://github.com/polyforest/three-particles/compare/v0.3.2...v0.4.0) (2025-03-31)
 
 ### Features
 
