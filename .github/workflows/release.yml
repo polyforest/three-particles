@@ -196,7 +196,14 @@ jobs:
                   if gh release view "three-particles@${VERSION}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
                       echo "Release three-particles@${VERSION} already exists — skipping"
                   else
-                      gh release create "three-particles@${VERSION}" --title "three-particles@${VERSION}" --generate-notes
+                      # Notes: this version's section of the package changelog (falling back
+                      # to GitHub's generated list if it has none).
+                      awk -v v="$VERSION" 'index($0, "# [" v "]") == 1 {on=1; next} on && /^# \[/ {exit} on' packages/three-particles/CHANGELOG.md > release-notes.md
+                      if [ -s release-notes.md ]; then
+                          gh release create "three-particles@${VERSION}" --title "three-particles@${VERSION}" --notes-file release-notes.md
+                      else
+                          gh release create "three-particles@${VERSION}" --title "three-particles@${VERSION}" --generate-notes
+                      fi
                   fi
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
