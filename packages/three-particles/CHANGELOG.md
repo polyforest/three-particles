@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [1.2.0](https://github.com/polyforest/three-particles/compare/three-particles%401.1.0...three-particles%401.2.0) (2026-12-15)
+
+### Features
+
+- **rendering:** batch compatible point emitters across effects ([0f3f1f3](https://github.com/polyforest/three-particles/commit/0f3f1f32396c731f1a869f43f31c23431672eb50))
+
 # [1.1.0](https://github.com/polyforest/three-particles/compare/three-particles%401.0.0...three-particles%401.1.0) (2026-12-07)
 
 ### Features
