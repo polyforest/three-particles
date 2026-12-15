@@ -269,6 +269,47 @@ The renderer is chosen per emitter from the first material in its `material` id 
 
 Materials are plain three.js `MaterialLoader` JSON blobs. `fire.json` shows a textured additive-blended `PointsMaterial`; `mesh.json` shows a lit instanced mesh with a `cube` geometry.
 
+### Batch point emitters
+
+Use `ParticlePointBatch` when many effects share a model with standard
+`PointsMaterial` emitters. Each combination of material object, render order
+and layer mask takes one draw. Reuse the same parsed model across instances.
+Separate parses keep their own materials, even when they share a JSON UUID.
+
+```ts
+import { Group } from 'three'
+import { ParticleEffect, ParticlePointBatch } from 'three-particles'
+
+const sources = new Group()
+const fires = positions.map((position) => {
+    const fire = new ParticleEffect(model)
+    fire.position.copy(position)
+    sources.add(fire)
+    return fire
+})
+const batch = new ParticlePointBatch(sources)
+scene.add(batch)
+
+function update(dt: number) {
+    sources.updateMatrixWorld()
+    for (const fire of fires) fire.update(dt)
+    batch.update(camera)
+}
+```
+
+Keep the sources outside the rendered scene or hide the source root to avoid
+drawing twice. Child visibility still applies. Call `batch.update(camera)`
+after advancing the effects and before rendering. To fade a single emitter,
+pass a second argument such as `points => opacityByEmitter.get(points) ?? 1`.
+The batch follows additions, removals, transforms and worker buffer swaps.
+
+This trades CPU copying for fewer draws. Translucent emitters are sorted by
+origin within a batch. Use separate render orders for smoke and additive
+flames. Use the regular path for objects that require interleaved transparency
+with other scene objects, indexed geometry, custom shaders, meshes or shadows.
+Dispose each effect as usual. `batch.dispose()` releases its own geometry and
+leaves source materials and effects with their owners.
+
 ## Custom shaders
 
 A `ShaderMaterial` whose JSON has a `userData.particleShader` block is a particle shader. The library feeds it per-particle data and a few uniforms, so a shader can react to each particle's color, age, and a stable random seed.
